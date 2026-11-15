@@ -27,7 +27,7 @@
         (m.works || []).forEach(w => activities.push({text:text(w),bold:false}));
       });
     }
-    return {date:text(draft.date), fields:{A3:'Ime projekta: ' + text(draft.location),C4:'',C5:text(draft.location),F5:dateHR(draft.date),H6:'',C6:text(total),C10:foremen === null ? '' : text(foremen),C11:workers === null ? '' : text(workers),C12:text(total),F10:text(draft.start),F11:text(draft.end)},activities,notes:text(draft.note)};
+    return {date:text(draft.date), fields:{A3:'Ime projekta: ' + text(draft.location),C4:'',C5:text(draft.location),F5:dateHR(draft.date),H6:'STEFAN JONIĆ',C6:text(total),C10:foremen === null ? '' : text(foremen),C11:workers === null ? '' : text(workers),C12:text(total),F10:text(draft.start),F11:text(draft.end)},activities,notes:text(draft.note)};
   }
   function draftFromForm() {
     const value = id => $(id)?.value || '';
