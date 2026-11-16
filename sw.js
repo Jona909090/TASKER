@@ -1,6 +1,6 @@
-const CACHE = 'tasker-v1131'
+const CACHE = 'tasker-v1132'
 const CORE = [
- './reports-ctba-v1130.js?build=1131',
+ './reports-ctba-v1130.js?build=1132',
  './ctba-template-v1130.json',
  './module-departure-work-v1128.js',
  './module-departure-work-v1128.css',

@@ -27,7 +27,7 @@
         (m.works || []).forEach(w => activities.push({text:text(w),bold:false}));
       });
     }
-    return {date:text(draft.date), fields:{A3:'Ime projekta: ' + text(draft.location),C4:'',C5:text(draft.location),F5:dateHR(draft.date),H6:'STEFAN JONIĆ',C6:text(total),C10:foremen === null ? '' : text(foremen),C11:workers === null ? '' : text(workers),C12:text(total),F10:text(draft.start),F11:text(draft.end)},activities,notes:text(draft.note)};
+    return {date:text(draft.date), fields:{A3:'Ime projekta: ' + text(draft.location),C4:'CTBA Construction d.o.o.',C5:text(draft.location),F5:dateHR(draft.date),H6:'STEFAN JONIĆ',C6:text(total),C10:foremen === null ? '' : text(foremen),C11:workers === null ? '' : text(workers),C12:text(total),F10:text(draft.start),F11:text(draft.end)},activities,notes:text(draft.note)};
   }
   function draftFromForm() {
     const value = id => $(id)?.value || '';
@@ -122,6 +122,9 @@
         }
       }
       ctx.setLineDash([]);ctx.drawImage(t.logo,...t.logoBox);
+      // Keep the original CTBA artwork and add the requested construction wordmark.
+      font(ctx,25,true,false,'Arial');ctx.fillStyle='#000';ctx.textAlign='right';ctx.textBaseline='top';
+      ctx.fillText('CONSTRUCTION',t.logoBox[0]+t.logoBox[2],t.logoBox[1]+t.logoBox[3]+10,t.logoBox[2]);
       for(const [list,start,count] of [[activity,13,28],[notes,42,7]]) {
         list.slice(page*count,(page+1)*count).forEach((line,i)=>{
           font(ctx,14.67,line.bold);ctx.fillStyle='#000';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(line.text,6,(t.rows[start+i]+t.rows[start+i+1])/2);
