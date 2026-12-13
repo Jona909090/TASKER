@@ -10,14 +10,24 @@
  function report(s,hallId,hallName,period,monthly){const entries=s.entries.filter(e=>e.hallId===hallId&&(monthly?e.date.slice(0,7)===period:e.date===period)).sort((a,b)=>a.date.localeCompare(b.date));return {hallName,period,monthly,entries,total:entries.length}}
  function pdfPages(r){
   const W=1190,H=1684,L=80,R=W-L,pages=[];let canvas,ctx,y=0,currentDate=r.entries[0]?.date;
-  function start(){canvas=root.document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#123447';ctx.fillRect(0,0,W,160);ctx.fillStyle='#ffe09b';ctx.font='bold 35px Arial';ctx.fillText(r.monthly?'MESEČNI IZVEŠTAJ':'DNEVNI IZVEŠTAJ',L,r.monthly?57:64);ctx.fillStyle='#fff';ctx.font='24px Arial';ctx.fillText(r.monthly?monthLabel(r.period):dateLabel(r.period),L,r.monthly?96:111);
+  function start(continuation=false){canvas=root.document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+   if(continuation){y=80;return}
+   ctx.fillStyle='#123447';ctx.fillRect(0,0,W,160);ctx.fillStyle='#ffe09b';ctx.font='bold 35px Arial';ctx.fillText(r.monthly?'MESEČNI IZVEŠTAJ':'DNEVNI IZVEŠTAJ',L,r.monthly?57:64);ctx.fillStyle='#fff';ctx.font='24px Arial';ctx.fillText(r.monthly?monthLabel(r.period):dateLabel(r.period),L,r.monthly?96:111);
    if(r.monthly&&currentDate){
     ctx.fillStyle='#ffe09b';ctx.font='bold 25px Arial';
     ctx.fillText('Datum: '+dateLabel(currentDate),L,135);
    }
    y=205;lines(r.hallName,'bold 26px Arial',36);y+=18}
-  function finish(){ctx.save();const gold=ctx.createLinearGradient(0,0,W,H);gold.addColorStop(0,'#a87a24');gold.addColorStop(.3,'#eed08a');gold.addColorStop(.55,'#b88b36');gold.addColorStop(.8,'#e2bf69');gold.addColorStop(1,'#997024');ctx.strokeStyle=gold;ctx.lineWidth=5;ctx.strokeRect(3,3,W-6,H-6);ctx.strokeStyle='#d7b86c';ctx.lineWidth=1;ctx.strokeRect(10,10,W-20,H-20);ctx.restore();ctx.strokeStyle='#ba9852';ctx.beginPath();ctx.moveTo(L,H-78);ctx.lineTo(R,H-78);ctx.stroke();ctx.font='18px Arial';ctx.fillStyle='#526777';ctx.fillText('S.Jonić I DNEVNI IZVESTAJ',L,H-49);ctx.font='14px Arial';ctx.fillText('Stefan Jonić I ID: SJ-2026',L,H-25);ctx.font='18px Arial';ctx.fillText('Strana '+(pages.length+1),R-105,H-42);pages.push(canvas)}
-  function room(h){if(y+h>H-115){finish();start()}}
+  function finish(){ctx.save();const gold=ctx.createLinearGradient(0,0,W,H);gold.addColorStop(0,'#a87a24');gold.addColorStop(.3,'#eed08a');gold.addColorStop(.55,'#b88b36');gold.addColorStop(.8,'#e2bf69');gold.addColorStop(1,'#997024');ctx.strokeStyle=gold;ctx.lineWidth=5;ctx.strokeRect(3,3,W-6,H-6);ctx.strokeStyle='#d7b86c';ctx.lineWidth=1;ctx.strokeRect(10,10,W-20,H-20);ctx.restore();ctx.strokeStyle='#ba9852';ctx.beginPath();ctx.moveTo(L,H-78);ctx.lineTo(R,H-78);ctx.stroke();ctx.font='18px Arial';ctx.fillStyle='#526777';ctx.fillText('S.Jonić I DNEVNI IZVESTAJ',L,H-49);ctx.font='14px Arial';const signature='Stefan Jonić I ID: SJ-2026';
+   ctx.fillText(signature,L,H-25);
+   if(r.monthly&&currentDate){
+    const dateX=L+ctx.measureText(signature).width+18;
+    ctx.font='bold 18px Arial';ctx.fillStyle='#123447';
+    ctx.fillText('Datum: '+dateLabel(currentDate),dateX,H-25);
+    ctx.fillStyle='#526777';
+   }
+   ctx.font='18px Arial';ctx.fillText('Strana '+(pages.length+1),R-105,H-42);pages.push(canvas)}
+  function room(h){if(y+h>H-115){finish();start(r.monthly)}}
   function lines(text,font='23px Arial',step=34){ctx.font=font;const chunks=[];for(const para of String(text).split(/\r?\n/)){let line='';for(const word of para.split(/\s+/)){let piece=word;if(ctx.measureText(piece).width>R-L){if(line){chunks.push(line);line=''}let part='';for(const ch of piece){if(ctx.measureText(part+ch).width>R-L){chunks.push(part);part=''}part+=ch}line=part}else if(line&&ctx.measureText(line+' '+piece).width>R-L){chunks.push(line);line=piece}else line+=(line?' ':'')+piece}chunks.push(line)}for(const line of chunks){room(step);ctx.font=font;ctx.fillStyle='#1a3342';ctx.fillText(line,L,y);y+=step}}
   start();lines('Broj dnevnih izveštaja: '+r.entries.length,'bold 28px Arial',40);y+=14;
   for(const [index,e] of r.entries.entries()){if(r.monthly&&index>0){finish();currentDate=e.date;start()}room(100);ctx.fillStyle='#e7f4ed';ctx.fillRect(L,y-25,R-L,46);lines(dateLabel(e.date),'bold 24px Arial',38);y+=10;lines(e.note);y+=30}
