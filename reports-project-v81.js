@@ -100,9 +100,9 @@
     <header><span>MODUL ${index + 1}</span><button type="button" data-remove-report-module="${escapeHtml(module.id)}" title="Ukloni modul">×</button></header>
     <div class="reports-module-body">
       <div class="reports-module-fields">
-        <label>Modul ili lokacija<input data-report-module-code value="${escapeHtml([module.name,module.code].filter(Boolean).join(' / '))}" placeholder="MV-11, MVS-01 ili Dupliko"></label>
+        <label>Modul ili lokacija<input data-report-module-code value="${escapeHtml([module.name,module.code].filter(Boolean).join(' / '))}"></label>
       </div>
-      <label>Radovi — svaki rad u novi red<textarea data-report-works placeholder="Postavljanje panela&#10;Izvlačenje modula – 2 radnika, 2 sata">${escapeHtml(module.works.join('\n'))}</textarea></label>
+      <label>Radovi — svaki rad u novi red<textarea data-report-works>${escapeHtml(module.works.join('\n'))}</textarea></label>
     </div>
   </article>`
 
@@ -119,7 +119,7 @@
     content.innerHTML = `<section class="reports-project-page" id="${CONTENT_ID}">
       <header class="reports-project-header"><div><button type="button" class="reports-project-back" id="reports-project-back">← Projekti</button><p class="eyebrow">TASKER · PROJEKT IZVJEŠTAJI</p><h1>Dnevni izvještaj</h1><p>Unesite osnovne podatke, module i izvedene radove.</p></div><span>▤</span></header>
       <section class="reports-basic-fields">
-        <label>Projekt / lokacija<input id="report-location" value="${escapeHtml(state.location)}" placeholder="npr. VERTIV – BAJKMONT"></label>
+        <label>Projekt / lokacija<input id="report-location" value="${escapeHtml(state.location)}"></label>
         <label>Datum<input id="report-date" type="date" value="${escapeHtml(state.date || today())}"></label>
         <label>Broj radnika<input id="report-workers" type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(state.workers)}"></label>
         <label>Broj poslovođa<input id="report-foremen" type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(state.foremen)}"></label>
@@ -128,7 +128,7 @@
       </section>
       <section class="reports-modules-heading"><div><h2>Moduli</h2><p>Dodajte potreban broj modula i radova.</p></div><button type="button" class="reports-add-module" id="reports-add-module">+ Dodaj modul</button></section>
       <div class="reports-modules-list" id="reports-modules-list"></div>
-      <label style="margin-top:18px">Dodatna napomena (nije obavezna)<textarea id="report-note" placeholder="Npr. dodatna ekipa – 5 radnika">${escapeHtml(state.note || '')}</textarea></label>
+      <label style="margin-top:18px">Dodatna napomena (nije obavezna)<textarea id="report-note">${escapeHtml(state.note || '')}</textarea></label>
       <button type="button" class="reports-generate" id="reports-generate">GENERIRAJ IZVJEŠTAJ</button>
       <section class="reports-output" id="reports-output" hidden><header><h2>Gotov izvještaj</h2><button type="button" class="reports-output-copy" id="reports-copy">Kopiraj tekst</button></header><div class="reports-output-content" id="reports-output-content"></div></section>
     </section>`
