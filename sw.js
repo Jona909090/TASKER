@@ -1,4 +1,4 @@
-const CACHE = 'tasker-v1138'
+const CACHE = 'tasker-v1139'
 const CORE = [
  './reports-ctba-v1130.js?build=1132',
  './ctba-template-v1130.json',
@@ -80,7 +80,7 @@ const CORE = [
   './nav-icons-v71.js?build=82',
   './dashboard-live-v72.js?build=82',
   './control-order-v76.js?build=82',
-  './reports-project-v81.js?build=1138',
+  './reports-project-v81.js?build=1139',
   './reports-archive-v81.js?build=1079',
   './tasker-about-v66.jpg',
   './main-v51.js?build=1079',

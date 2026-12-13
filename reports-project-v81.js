@@ -48,6 +48,16 @@
   }
 
   let state = readState()
+  // UI-only reminders: never part of a draft, archive or export.
+  const markerKey = 'tasker.reports.card-markers'
+  const marked = new Set()
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(markerKey) || '[]')
+    state.modules.forEach(m => { if (saved.includes(m.id)) marked.add(m.id) })
+  } catch {}
+  function rememberMarkers () {
+    try { sessionStorage.setItem(markerKey, JSON.stringify([...marked])) } catch {}
+  }
   const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 
   const style = document.createElement('style')
@@ -74,6 +84,16 @@
     @media(max-width:820px){.reports-basic-fields{grid-template-columns:1fr 1fr}.reports-basic-fields label:first-child{grid-column:1/-1}.reports-module-fields{grid-template-columns:1fr}.reports-project-header{padding:19px}.reports-project-header h1{font-size:26px}}
     @media(max-width:520px){.reports-basic-fields{grid-template-columns:1fr}.reports-basic-fields label:first-child{grid-column:auto}.reports-modules-heading{align-items:stretch;flex-direction:column}.reports-add-module{width:100%}.reports-project-header>span{display:none}.reports-work-row{grid-template-columns:25px 1fr 34px}.reports-output{padding:19px}}
   `
+  style.textContent += `
+    .reports-module-card>header .report-marker{margin-left:auto;margin-right:12px;background:#103e36;color:#62ffac;border-color:#339b74;font-weight:800}
+    .reports-module-card>header .report-marker:focus-visible{outline:3px solid white;outline-offset:2px}
+    @media screen {
+      .reports-module-card>header.is-marked{background:linear-gradient(110deg,#26ff79,#00e982);border-color:#65ffab}
+      .reports-module-card>header.is-marked span{color:#042f23}
+      .reports-module-card>header.is-marked .report-marker{background:#053d2a;color:white;border-color:#023c28}
+    }
+    @media print {.reports-module-card>header .report-marker{display:none}}
+  `
   document.head.appendChild(style)
   style.textContent += '.reports-project-page textarea{width:100%;box-sizing:border-box;min-height:125px;padding:12px;border:1px solid #365b7b;border-radius:9px;background:#0e2037;color:#f2f8ff;font:16px/1.5 Arial;resize:vertical}.reports-module-fields{grid-template-columns:1fr}.reports-project-page label{font-size:12px;text-transform:none;letter-spacing:0}.reports-basic-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.reports-module-body label+label{margin-top:12px}@media(max-width:600px){.reports-basic-fields{grid-template-columns:1fr 1fr}}'
 
@@ -97,7 +117,9 @@
   }
 
   const moduleMarkup = (module, index) => `<article class="reports-module-card" data-report-module="${escapeHtml(module.id)}">
-    <header><span>MODUL ${index + 1}</span><button type="button" data-remove-report-module="${escapeHtml(module.id)}" title="Ukloni modul">×</button></header>
+    <header class="${marked.has(module.id) ? 'is-marked' : ''}"><span>MODUL ${index + 1}</span>
+      <button type="button" class="report-marker" aria-label="Označi karticu ${index + 1}" aria-pressed="${marked.has(module.id)}" title="Označi ili ukloni oznaku">✓</button>
+      <button type="button" data-remove-report-module="${escapeHtml(module.id)}" title="Ukloni modul">×</button></header>
     <div class="reports-module-body">
       <div class="reports-module-fields">
         <label>Modul ili lokacija<input data-report-module-code value="${escapeHtml([module.name,module.code].filter(Boolean).join(' / '))}"></label>
@@ -275,9 +297,20 @@
       if (module) { module.works.push(''); saveState(); renderModules() }
       return
     }
+    const marker = event.target.closest('.reports-module-card .report-marker')
+    if (marker) {
+      const id = marker.closest('[data-report-module]').dataset.reportModule
+      const active = marker.closest('header').classList.toggle('is-marked')
+      marker.setAttribute('aria-pressed', String(active))
+      if (active) marked.add(id)
+      else marked.delete(id)
+      rememberMarkers()
+      return
+    }
     const removeModule = event.target.closest('[data-remove-report-module]')
     if (removeModule) {
       if(!confirm('Ukloniti ovaj modul i njegove radove iz nacrta?'))return
+      if (marked.delete(removeModule.dataset.removeReportModule)) rememberMarkers()
       state.modules = state.modules.filter(module => module.id !== removeModule.dataset.removeReportModule)
       saveState(); renderModules(); return
     }
@@ -303,6 +336,8 @@
   })
 
   document.addEventListener('tasker-report-load', event => {
+    marked.clear()
+    rememberMarkers()
     state = event.detail ? JSON.parse(JSON.stringify(event.detail)) : blankState()
     saveState()
     renderProject()
