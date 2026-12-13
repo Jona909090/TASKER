@@ -10,12 +10,12 @@
  function report(s,hallId,hallName,period,monthly){const entries=s.entries.filter(e=>e.hallId===hallId&&(monthly?e.date.slice(0,7)===period:e.date===period)).sort((a,b)=>a.date.localeCompare(b.date));return {hallName,period,monthly,entries,total:Math.round(entries.reduce((n,e)=>n+e.hours,0)*100)/100}}
  function pdfPages(r){
   const W=1190,H=1684,L=80,R=W-L,pages=[];let canvas,ctx,y=0;
-  function start(){canvas=root.document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#123447';ctx.fillRect(0,0,W,160);ctx.fillStyle='#ffe09b';ctx.font='bold 35px Arial';ctx.fillText('VTR | '+(r.summary?'SAŽETI MESEČNI OBRAČUN':r.monthly?'MESEČNI IZVEŠTAJ':'DNEVNI IZVEŠTAJ'),L,64);ctx.fillStyle='#fff';ctx.font='24px Arial';ctx.fillText(r.monthly?monthLabel(r.period):dateLabel(r.period),L,111);y=205;lines(r.hallName,'bold 26px Arial',36);y+=18}
+  function start(summary=false){canvas=root.document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#123447';ctx.fillRect(0,0,W,160);ctx.fillStyle='#ffe09b';ctx.font='bold 35px Arial';ctx.fillText('VTR | '+(summary?'SAŽETI MESEČNI OBRAČUN':r.monthly?'MESEČNI IZVEŠTAJ':'DNEVNI IZVEŠTAJ'),L,64);ctx.fillStyle='#fff';ctx.font='24px Arial';ctx.fillText(r.monthly?monthLabel(r.period):dateLabel(r.period),L,111);y=205;lines(r.hallName,'bold 26px Arial',36);y+=18}
   function finish(){ctx.save();const gold=ctx.createLinearGradient(0,0,W,H);gold.addColorStop(0,'#a87a24');gold.addColorStop(.3,'#eed08a');gold.addColorStop(.55,'#b88b36');gold.addColorStop(.8,'#e2bf69');gold.addColorStop(1,'#997024');ctx.strokeStyle=gold;ctx.lineWidth=5;ctx.strokeRect(3,3,W-6,H-6);ctx.strokeStyle='#d7b86c';ctx.lineWidth=1;ctx.strokeRect(10,10,W-20,H-20);ctx.restore();ctx.strokeStyle='#ba9852';ctx.beginPath();ctx.moveTo(L,H-78);ctx.lineTo(R,H-78);ctx.stroke();ctx.font='18px Arial';ctx.fillStyle='#526777';ctx.fillText('VTR - Vantroškovnički radovi',L,H-42);ctx.fillText('Strana '+(pages.length+1),R-105,H-42);pages.push(canvas)}
   function room(h){if(y+h>H-115){finish();start()}}
   function lines(text,font='23px Arial',step=34){ctx.font=font;const chunks=[];for(const para of String(text).split(/\r?\n/)){let line='';for(const word of para.split(/\s+/)){let piece=word;if(ctx.measureText(piece).width>R-L){if(line){chunks.push(line);line=''}let part='';for(const ch of piece){if(ctx.measureText(part+ch).width>R-L){chunks.push(part);part=''}part+=ch}line=part}else if(line&&ctx.measureText(line+' '+piece).width>R-L){chunks.push(line);line=piece}else line+=(line?' ':'')+piece}chunks.push(line)}for(const line of chunks){room(step);ctx.font=font;ctx.fillStyle='#1a3342';ctx.fillText(line,L,y);y+=step}}
-  if(r.summary){
-   start();
+  function appendSummary(){
+   start(true);
    const rowHeight=Math.min(38,(H-115-y-150)/Math.max(1,r.entries.length));
    ctx.fillStyle='#123447';ctx.fillRect(L,y-24,R-L,42);ctx.fillStyle='#fff';ctx.font='bold 23px Arial';ctx.fillText('Datum',L+18,y+4);ctx.textAlign='right';ctx.fillText('VTR sati',R-18,y+4);ctx.textAlign='left';y+=42;
    for(const [index,e] of r.entries.entries()){
@@ -23,11 +23,14 @@
     ctx.fillStyle='#1a3342';ctx.font='23px Arial';ctx.fillText(dateLabel(e.date),L+18,y+3);ctx.textAlign='right';ctx.fillText(num(e.hours)+' h',R-18,y+3);ctx.textAlign='left';y+=rowHeight;
    }
    y+=18;ctx.fillStyle='#123447';ctx.fillRect(L,y-24,R-L,55);ctx.fillStyle='#ffe09b';ctx.font='bold 26px Arial';ctx.fillText('UKUPNO VTR SATI',L+18,y+12);ctx.textAlign='right';ctx.fillText(num(r.total)+' h',R-18,y+12);ctx.textAlign='left';
-   finish();return pages;
+   finish();
   }
+  if(r.summary){appendSummary();return pages}
   start();lines('Ukupno VTR sati: '+num(r.total)+' h','bold 28px Arial',40);y+=14;
   for(const [index,e] of r.entries.entries()){if(r.monthly&&index>0){finish();start()}room(100);ctx.fillStyle='#e7f4ed';ctx.fillRect(L,y-25,R-L,46);lines(dateLabel(e.date)+'  |  '+num(e.hours)+' h','bold 24px Arial',38);y+=10;lines(e.note);y+=30}
-  if(!r.entries)lines('Nema sačuvanih VTR radova za izabrani period.');finish();return pages;
+  if(!r.entries)lines('Nema sačuvanih VTR radova za izabrani period.');finish();
+  if(r.monthly&&r.entries.length)appendSummary();
+  return pages;
  }
  function pdfBlob(canvases){const enc=new TextEncoder(),parts=[],offsets=[0];let size=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);size+=b.length};const obj=(id,head,data)=>{offsets[id]=size;add(id+' 0 obj\n'+head);if(data){add('\nstream\n');add(data);add('\nendstream')}add('\nendobj\n')};add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+canvases.length+' /Kids ['+canvases.map((_,n)=>(3+n*3)+' 0 R').join(' ')+'] >>');canvases.forEach((c,n)=>{const id=3+n*3,jpeg=Uint8Array.from(atob(c.toDataURL('image/jpeg',.94).split(',')[1]),x=>x.charCodeAt(0)),command=enc.encode('q 595.28 0 0 841.89 0 0 cm /Im0 Do Q');obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');obj(id+1,'<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>',jpeg);obj(id+2,'<< /Length '+command.length+' >>',command)});const xref=size;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
  root.TaskerVTR={saveEntry,report,readStore,pdfPages,pdfBlob,validDate};
